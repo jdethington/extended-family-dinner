@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Extended Family Dinner
 
-## Getting Started
+A web application for planning recurring group meals and one-off gatherings.
+A group sets the date, time, host, and location, collects RSVPs, and
+coordinates a shared bring list.
 
-First, run the development server:
+The product is not built for a single family. Any group — an extended family,
+a neighborhood, a club — can create its own space and run its own events
+without administrator involvement. Groups and events are private and
+invite-only.
+
+**Live site:** https://extended-family-dinner.vercel.app/
+
+**Status:** Milestone 1 (foundation) complete. See the
+[roadmap](docs/roadmap.md) for milestones, product principles, and the
+decision log, and the
+[issues](https://github.com/jdethington/extended-family-dinner/issues) for
+milestone tracking.
+
+## Technology
+
+- [Next.js](https://nextjs.org) (App Router, TypeScript, Tailwind CSS),
+  hosted on [Vercel](https://vercel.com)
+- [Neon](https://neon.tech) Postgres
+- Progressive Web App (PWA): installable on phones, with an offline fallback
+  page. Pages are never cached by the service worker, since they contain
+  private group data.
+
+## Local development
+
+Requirements: Node.js 20 or newer and npm.
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Database-backed features require a Neon connection string in `.env.local`
+(gitignored, never committed):
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```text
+DATABASE_URL=<Neon pooled connection string>
+DATABASE_URL_UNPOOLED=<Neon direct connection string>
+```
 
-## Learn More
+On Vercel, these variables are provisioned by the Neon integration.
 
-To learn more about Next.js, take a look at the following resources:
+Production build:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm run build
+npm start
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The service worker registers only in production builds, so PWA behavior
+(installability, offline page) is tested against `npm start` or a deployed
+preview, not the dev server.
 
-## Deploy on Vercel
+## Project structure
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```text
+app/          Routes, layout, manifest, service worker registration
+public/       Static assets: icons, offline page, service worker
+docs/         Roadmap and design documents
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Development workflow
+
+Work proceeds in milestones from the roadmap. Each milestone is built on a
+branch, verified locally, merged through a pull request after a preview
+deployment check, and verified in production.
