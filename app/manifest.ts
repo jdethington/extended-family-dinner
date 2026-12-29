@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Extended Family Dinner",
     short_name: "Family Dinner",
     description:
-      "Plan family dinners and gatherings: dates, hosts, RSVPs, and breing lists.",
+      "Plan family dinners and gatherings: dates, hosts, RSVPs, and bring lists.",
     id: "/",
     start_url: "/",
     scope: "/",
