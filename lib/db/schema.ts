@@ -133,3 +133,48 @@ export const memberships = pgTable(
     ),
   ],
 );
+
+// Events: one gathering. A null group_id means a one-off event
+// that belongs to no group.
+
+// Event status: scheduled = upcoming, cancelled = called off, completed = finished.
+export const eventStatus = pgEnum("event_status", [
+  "scheduled",
+  "cancelled",
+  "completed",
+]);
+
+// Events table: host may be a member account or a plain name; null editing_policy inherits the group's policy.
+export const events = pgTable(
+  "events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    groupId: uuid("group_id").references(() => groups.id, {
+      onDelete: "cascade",
+    }),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    title: text("title").notNull(),
+    theme: text("theme"),
+    notes: text("notes"),
+    location: text("location"),
+    hostUserId: uuid("host_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    hostName: text("host_name"),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    timezone: text("timezone").notNull().default("America/Phoenix"),
+    status: eventStatus("status").notNull().default("scheduled"),
+    editingPolicy: editingPolicy("editing_policy"),
+    guestRsvpAllowed: boolean("guest_rsvp_allowed").notNull().default(false),
+    sourceEventId: uuid("source_event_id"),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (event) => [
+    index("events_group_starts_idx").on(event.groupId, event.startsAt),
+    index("events_starts_idx").on(event.startsAt),
+  ],
+);
