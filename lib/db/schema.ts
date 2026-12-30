@@ -3,15 +3,15 @@
 
 import {
   boolean,
+  index,
   integer,
+  pgEnum,
   pgTable,
   primaryKey,
   text,
   timestamp,
-  uuid,
-  index,
-  pgEnum,
   uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core";
 
 // Identity tables. Shape required by the Auth.js Drizzle adapter;
