@@ -32,8 +32,8 @@ Live site: https://extended-family-dinner.vercel.app/
 ## Technology
 
 - Next.js (App Router, TypeScript, Tailwind CSS), hosted on Vercel
-- Neon Postgres, connected through Vercel; application code reads
-  `DATABASE_URL`
+- Neon Postgres with Drizzle ORM (Object-Relational Mapping); see docs/data-model.md
+- Better Auth for authentication (Google and email magic link)
 - No custom domain; the `*.vercel.app` address is canonical for now
 - Public repository; secrets live in environment variables only
 
@@ -47,8 +47,8 @@ between milestones.
 | #   | Milestone                | Scope                                      | Status                     |
 | --- | ------------------------ | ------------------------------------------ | -------------------------- |
 | 1   | Foundation               | App scaffold, hosting, database, PWA shell | ✅ Complete (Dec 28, 2026) |
-| 2   | Data model               | Schema, migrations, query layer            | Next                       |
-| 3   | Authentication & invites | Google + magic-link sign-in, invite links  | Planned                    |
+| 2   | Data model               | Schema, migrations, query layer            | ✅ Complete (Dec 30, 2026) |
+| 3   | Authentication & invites | Google + magic-link sign-in, invite links  | In progress                |
 | 4   | Groups & events          | Core planning features, install prompt     | Planned                    |
 | 5   | Rollover & history       | Recurring events, cloning, past events     | Planned                    |
 | 6   | Administration           | Members, co-organizers, edit history       | Planned                    |
@@ -65,7 +65,7 @@ with a local production build (manifest parses with no installability errors,
 service worker activates, offline reload serves the offline page), merged via
 pull request, and verified in production.
 
-### 2. Data model
+### 2. Data model ✅
 
 Database schema designed before authentication code, so account tables fit
 the same schema: users, groups, memberships with roles, events, guests,
@@ -75,6 +75,9 @@ approach and migration workflow.
 
 Exit criteria: migrations run cleanly locally and on Vercel, and the schema
 covers every decision in the decision log without requiring a redesign.
+
+Completed Dec 30, 2026: sixteen-table schema, initial migration applied to
+Neon and verified, design rules documented in docs/data-model.md.
 
 ### 3. Authentication and invites
 
@@ -160,11 +163,18 @@ Exit criteria: the site is ready to share beyond its first groups.
 
 ## Decision log
 
-**Authentication: Google + email magic link, no passwords.** Passwords add
-reset flows and support burden for a non-technical audience. Account linking
-by verified email is explicitly enabled so the two methods cannot create
-duplicate accounts. Sign in with Apple was rejected: it requires a paid
-Apple Developer membership, which conflicts with the low-cost principle.
+**Authentication: Google + email magic link, no passwords, via Better Auth.**
+Passwords add reset flows and support burden for a non-technical audience.
+Account linking by verified email is enabled so the two methods cannot create
+duplicate accounts. Sign in with Apple was rejected: it requires a paid Apple
+Developer membership, which conflicts with the low-cost principle. Auth.js was
+the original library choice, and the Milestone 2 identity tables were shaped
+for its adapter. At the start of Milestone 3 (Dec 30, 2026), a recheck found
+Auth.js in maintenance mode — security fixes only, v5 still beta — maintained
+by the Better Auth team, which recommends Better Auth for new projects. The
+switch was made before any user accounts existed, when the cost was one schema
+migration reshaping the identity tables. Better Auth provides a Drizzle adapter,
+Google sign-in, and a magic-link plugin, so no product decision changed.
 
 **Email: Brevo free plan, no custom domain.** Without a verified domain,
 resend-style providers restrict sending to the account owner, which cannot
@@ -223,11 +233,11 @@ reuse it.
 
 **Data layer: Drizzle ORM.** Alternatives considered: Prisma and plain SQL
 via the Neon serverless driver. Drizzle was selected for its TypeScript
-schema, SQL-like query API, generated SQL migrations, and official Auth.js
-adapter. Previous projects used hand-written SQL (`@vercel/postgres`,
-`@neondatabase/serverless`) and the raw MongoDB driver; this project is the
-first use of an ORM, chosen deliberately as the schema grows to roughly
-sixteen related tables.
+schema, SQL-like query API, generated SQL migrations, and official adapters
+for the authentication library. Previous projects used hand-written SQL
+(`@vercel/postgres`, `@neondatabase/serverless`) and the raw MongoDB driver;
+this project is the first use of an ORM, chosen deliberately as the schema
+grows to roughly sixteen related tables.
 
 ## Non-goals
 
@@ -240,7 +250,6 @@ sixteen related tables.
 
 ## Open decisions
 
-- Query approach and migration tooling (Milestone 2)
 - Default editing policy: proposed open for groups, organizer-only for
   one-off events
 - Default guest RSVP policy: proposed account-required for group events,

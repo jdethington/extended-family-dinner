@@ -43,7 +43,7 @@ keyed by email address.
 - **users** — one row per person, regardless of sign-in method. Email is
   unique; it is the account-linking key across sign-in methods.
 - **accounts** — sign-in methods (Google, email magic link). One user may
-  have several. Shape follows the Auth.js Drizzle adapter.
+  have several. Shape follows the Better Auth Drizzle adapter.
 - **sessions** — signed-in devices.
 - **verification_tokens** — short-lived magic-link sign-in tokens.
 
