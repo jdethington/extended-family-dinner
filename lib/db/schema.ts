@@ -6,6 +6,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -253,5 +254,85 @@ export const bringItems = pgTable(
       sql`not (${item.claimedByUserId} is not null and ${item.claimedByGuestTokenHash} is not null)`,
     ),
     index("bring_items_event_id_idx").on(item.eventId),
+  ],
+);
+
+// Invite links: one link joins either a group or a single event.
+// Only the token hash is stored; regenerating replaces the row.
+
+// Invite links table: shareable join links, revocable by deletion.
+export const inviteLinks = pgTable(
+  "invite_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    groupId: uuid("group_id").references(() => groups.id, {
+      onDelete: "cascade",
+    }),
+    eventId: uuid("event_id").references(() => events.id, {
+      onDelete: "cascade",
+    }),
+    tokenHash: text("token_hash").notNull().unique(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => users.id),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (link) => [
+    check(
+      "invite_links_single_target",
+      sql`(${link.groupId} is null) <> (${link.eventId} is null)`,
+    ),
+    index("invite_links_group_id_idx").on(link.groupId),
+    index("invite_links_event_id_idx").on(link.eventId),
+  ],
+);
+
+// Theme ideas: group-private suggestions plus a built-in starter
+// library. Past themes come from completed events, not this table.
+
+// Theme ideas table: reusable dinner themes with suggested items.
+export const themeIdeas = pgTable(
+  "theme_ideas",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    groupId: uuid("group_id").references(() => groups.id, {
+      onDelete: "cascade",
+    }),
+    createdBy: uuid("created_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    title: text("title").notNull(),
+    description: text("description"),
+    season: text("season"),
+    suggestedItems: jsonb("suggested_items")
+      .$type<string[]>()
+      .notNull()
+      .default([]),
+    isStarter: boolean("is_starter").notNull().default(false),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (idea) => [index("theme_ideas_group_id_idx").on(idea.groupId)],
+);
+
+// Theme votes table: one vote per user per idea.
+export const themeVotes = pgTable(
+  "theme_votes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    themeIdeaId: uuid("theme_idea_id")
+      .notNull()
+      .references(() => themeIdeas.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (vote) => [
+    uniqueIndex("theme_votes_idea_user_unique").on(
+      vote.themeIdeaId,
+      vote.userId,
+    ),
   ],
 );
