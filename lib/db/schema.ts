@@ -336,3 +336,105 @@ export const themeVotes = pgTable(
     ),
   ],
 );
+
+// Edit history: who changed what, for last-changed-by display
+// and organizer undo.
+
+// Edit history table: append-only log of event and group changes.
+export const editHistory = pgTable(
+  "edit_history",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventId: uuid("event_id").references(() => events.id, {
+      onDelete: "cascade",
+    }),
+    groupId: uuid("group_id").references(() => groups.id, {
+      onDelete: "cascade",
+    }),
+    changedByUserId: uuid("changed_by_user_id").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    changedByGuestName: text("changed_by_guest_name"),
+    field: text("field").notNull(),
+    oldValue: jsonb("old_value"),
+    newValue: jsonb("new_value"),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (entry) => [
+    check(
+      "edit_history_single_target",
+      sql`(${entry.eventId} is null) <> (${entry.groupId} is null)`,
+    ),
+    index("edit_history_event_id_idx").on(entry.eventId),
+    index("edit_history_group_id_idx").on(entry.groupId),
+  ],
+);
+
+// Reminders: per-user channel and timing preferences, push
+// subscriptions per device, and a send log that prevents
+// duplicate reminders.
+
+// Reminder preferences table: one row per user.
+export const reminderPreferences = pgTable("reminder_preferences", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  emailEnabled: boolean("email_enabled").notNull().default(true),
+  pushEnabled: boolean("push_enabled").notNull().default(true),
+  daysBefore: jsonb("days_before").$type<number[]>().notNull().default([7, 1]),
+  rsvpNudgesEnabled: boolean("rsvp_nudges_enabled").notNull().default(true),
+  updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+});
+
+// Push subscriptions table: one row per browser/device opted in.
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull().unique(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    deviceLabel: text("device_label"),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (subscription) => [
+    index("push_subscriptions_user_id_idx").on(subscription.userId),
+  ],
+);
+
+// Reminders:
+//          kind: which reminder was sent.
+export const reminderKind = pgEnum("reminder_kind", [
+  "upcoming",
+  "rsvp_nudge",
+  "bring_signup",
+  "bring_summary",
+  "event_changed",
+  "rsvp_changed",
+]);
+//          channel: how it was delivered.
+export const reminderChannel = pgEnum("reminder_channel", ["email", "push"]);
+
+// Reminder log table: one row per reminder sent, keyed to
+// prevent the daily job from sending duplicates.
+export const reminderLog = pgTable(
+  "reminder_log",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").references(() => users.id, {
+      onDelete: "cascade",
+    }),
+    guestEmail: text("guest_email"),
+    kind: reminderKind("kind").notNull(),
+    channel: reminderChannel("channel").notNull(),
+    dedupeKey: text("dedupe_key").notNull().unique(),
+    sentAt: timestamp("sent_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (entry) => [index("reminder_log_event_id_idx").on(entry.eventId)],
+);

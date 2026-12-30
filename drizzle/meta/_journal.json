@@ -36,6 +36,13 @@
       "when": 1798654681709,
       "tag": "0004_free_sumo",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798654874809,
+      "tag": "0005_goofy_captain_flint",
+      "breakpoints": true
     }
   ]
 }
