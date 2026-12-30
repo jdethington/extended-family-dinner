@@ -21,7 +21,9 @@ milestone tracking.
 
 - [Next.js](https://nextjs.org) (App Router, TypeScript, Tailwind CSS),
   hosted on [Vercel](https://vercel.com)
-- [Neon](https://neon.tech) Postgres
+- [Neon](https://neon.tech) Postgres, schema managed with
+  [Drizzle ORM](https://orm.drizzle.team); see the
+  [data model](docs/data-model.md)
 - Progressive Web App (PWA): installable on phones, with an offline fallback
   page. Pages are never cached by the service worker, since they contain
   private group data.
@@ -64,6 +66,8 @@ preview, not the dev server.
 app/          Routes, layout, manifest, service worker registration
 public/       Static assets: icons, offline page, service worker
 docs/         Roadmap and design documents
+lib/          Database schema and client
+drizzle/      Generated SQL migrations
 ```
 
 ## Development workflow
