@@ -221,6 +221,14 @@ apps also force Sign in with Apple alongside Google sign-in under App Store
 guideline 4.8. The backend stays structured so a future native client can
 reuse it.
 
+**Data layer: Drizzle ORM.** Alternatives considered: Prisma and plain SQL
+via the Neon serverless driver. Drizzle was selected for its TypeScript
+schema, SQL-like query API, generated SQL migrations, and official Auth.js
+adapter. Previous projects used hand-written SQL (`@vercel/postgres`,
+`@neondatabase/serverless`) and the raw MongoDB driver; this project is the
+first use of an ORM, chosen deliberately as the schema grows to roughly
+sixteen related tables.
+
 ## Non-goals
 
 - Native App Store / Google Play applications (revisit only if the PWA proves
