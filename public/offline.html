@@ -1,61 +1,59 @@
 <!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Offline | Extended Family Dinner</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background-color: #fff7ed;
+        color: #431407;
+        font-family: system-ui, sans-serif;
+        text-align: center;
+        padding: 1.5rem;
+      }
 
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Offline | Extended Family Dinner</title>
-  <style>
-    body {
-      margin: 0;
-      min-height: 100vh;
-      display: grid;
-      place-items: center;
-      background-color: #fff7ed;
-      color: #431407;
-      font-family: system-ui, sans-serif;
-      text-align: center;
-      padding: 1.5rem;
-    }
+      h1 {
+        color: #9a3412;
+      }
 
-    h1 {
-      color: #9a3412;
-    }
+      button {
+        background: #9a3412;
+        color: #fff7ed;
+        border: 0;
+        border-radius: 0.75rem;
+        padding: 0.75rem 1.5rem;
+        font-size: 1rem;
+        cursor: pointer;
+        transition:
+          background 0.15s ease,
+          transform 0.1s ease;
+      }
 
-    button {
-      background: #9a3412;
-      color: #fff7ed;
-      border: 0;
-      border-radius: 0.75rem;
-      padding: 0.75rem 1.5rem;
-      font-size: 1rem;
-      cursor: pointer;
-      transition:
-        background 0.15s ease,
-        transform 0.1s ease;
-    }
+      button:hover {
+        background: #7c2d12;
+      }
 
-    button:hover {
-      background: #7c2d12;
-    }
+      button:active {
+        transform: scale(0.97);
+      }
 
-    button:active {
-      transform: scale(0.97);
-    }
+      button:focus-visible {
+        outline: 3px solid #431407;
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
 
-    button:focus-visible {
-      outline: 3px solid #431407;
-      outline-offset: 2px;
-    }
-  </style>
-</head>
-
-<body>
-  <main>
-    <h1>You're Offline</h1>
-    <p>Extended Family Dinner needs a connection to load your gatherings.</p>
-    <button onclick="location.href = '/'">Try Again</button>
-  </main>
-</body>
-
+  <body>
+    <main>
+      <h1>You're Offline</h1>
+      <p>Extended Family Dinner needs a connection to load your gatherings.</p>
+      <button onclick="location.href = '/'">Try Again</button>
+    </main>
+  </body>
 </html>

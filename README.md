@@ -11,11 +11,10 @@ invite-only.
 
 **Live site:** https://extended-family-dinner.vercel.app/
 
-**Status:** Milestone 1 (foundation) complete. See the
-[roadmap](docs/roadmap.md) for milestones, product principles, and the
-decision log, and the
-[issues](https://github.com/jdethington/extended-family-dinner/issues) for
-milestone tracking.
+**Status:** Milestone 1-3 complete (foundation, data model, authentication
+and invites). See the [roadmap](docs/roadmap.md) for milestones, product principles,
+and the decision log, and the
+[issues](https://github.com/jdethington/extended-family-dinner/issues) for milestone tracking.
 
 ## Technology
 
@@ -27,10 +26,14 @@ milestone tracking.
 - Progressive Web App (PWA): installable on phones, with an offline fallback
   page. Pages are never cached by the service worker, since they contain
   private group data.
+- [Better Auth](https://www.better-auth.com) authentication: Google
+  and email magic link, accounts linked by verified email
+- [Brevo](https://www.brevo.com) transactional email (magic links;
+  reminders in Milestone 7)
 
 ## Local development
 
-Requirements: Node.js 20 or newer and npm.
+Requirements: Node.js 22 or newer and npm.
 
 ```bash
 npm install
@@ -39,15 +42,23 @@ npm run dev
 
 Open http://localhost:3000.
 
-Database-backed features require a Neon connection string in `.env.local`
-(gitignored, never committed):
+Configuration lives in `.env.local` (gitignored, never committed):
 
 ```text
 DATABASE_URL=<Neon pooled connection string>
 DATABASE_URL_UNPOOLED=<Neon direct connection string>
+BETTER_AUTH_SECRET=<random secret, at least 32 characters>
+BETTER_AUTH_URL=http://localhost:3000
+GOOGLE_CLIENT_ID=<Google OAuth client ID>
+GOOGLE_CLIENT_SECRET=<Google OAuth client secret>
+BREVO_SMTP_LOGIN=<Brevo SMTP login>
+BREVO_SMTP_KEY=<Brevo SMTP key>
+EMAIL_FROM=<verified Brevo sender address>
 ```
 
-On Vercel, these variables are provisioned by the Neon integration.
+On Vercel, the database variables are provisioned by the Neon integration;
+the rest are set in project settings, with `BETTER_AUTH_URL` set to the
+production address and a separate `BETTER_AUTH_SECRET`.
 
 Production build:
 
@@ -66,7 +77,7 @@ preview, not the dev server.
 app/          Routes, layout, manifest, service worker registration
 public/       Static assets: icons, offline page, service worker
 docs/         Roadmap and design documents
-lib/          Database schema and client
+lib/          Database schema and client, authentication, email, invite links
 drizzle/      Generated SQL migrations
 ```
 

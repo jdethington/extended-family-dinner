@@ -31,6 +31,8 @@ erDiagram
     users ||--|| reminder_preferences : "settings"
     users ||--o{ push_subscriptions : "devices"
     events ||--o{ reminder_log : "sent reminders"
+    events ||--o{ event_participants : "participants"
+    users ||--o{ event_participants : "joins"
 ```
 
 `verification_tokens` stands alone; it holds short-lived magic-link tokens
@@ -43,7 +45,7 @@ keyed by email address.
 - **users** — one row per person, regardless of sign-in method. Email is
   unique; it is the account-linking key across sign-in methods.
 - **accounts** — sign-in methods (Google, email magic link). One user may
-  have several. Shape follows the Auth.js Drizzle adapter.
+  have several. Shape follows the Better Auth Drizzle adapter.
 - **sessions** — signed-in devices.
 - **verification_tokens** — short-lived magic-link sign-in tokens.
 
@@ -67,6 +69,9 @@ keyed by email address.
 - **bring_items** — the shared sign-up list for an event. A null claim means
   the item is still needed. Quantity is free text ("2 dozen", "a large
   crockpot") because that is how sign-up lists are written.
+- **event_participants** — access grant for one gathering, created by redeeming
+  an event invite. Separate from RSVP: a participant may view and respond to the
+  event without belonging to its group, and changing an RSVP never removes access.
 - **invite_links** — shareable join links. One link joins either a group or
   a single event. Only the token hash is stored; regenerating a link
   replaces the row, which revokes the old link.
