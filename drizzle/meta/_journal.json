@@ -15,6 +15,13 @@
       "when": 1798732588929,
       "tag": "0001_thin_ben_urich",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798741941595,
+      "tag": "0002_slimy_doctor_faustus",
+      "breakpoints": true
     }
   ]
 }

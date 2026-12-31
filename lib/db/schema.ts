@@ -200,6 +200,32 @@ export const events = pgTable(
   ],
 );
 
+// Event participants: access grant for one gathering, created by
+// redeeming an event invite. Separate from RSVP: access and
+// response are different facts.
+
+// Event participants table: who may see and join one event without belonging to its group.
+export const eventParticipants = pgTable(
+  "event_participants",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    joinedAt: timestamp("joined_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (participant) => [
+    uniqueIndex("event_participants_event_user_unique").on(
+      participant.eventId,
+      participant.userId,
+    ),
+    index("event_participants_user_id_idx").on(participant.userId),
+  ],
+);
+
 // RSVPs and bring items. Each row belongs to either a signed-in
 // user or a guest identified by a hashed manage-link token,
 // never both, never neither.
