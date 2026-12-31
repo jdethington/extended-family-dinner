@@ -3,7 +3,7 @@
 // the URL and is shown once at creation.
 
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import {

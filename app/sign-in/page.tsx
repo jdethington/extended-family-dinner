@@ -1,5 +1,5 @@
-// Sign-in page: reads and validates the post-sign-in destination,
-// then renders the sign-in form.
+// Sign-in page: static shell; the form streams in once the
+// callback destination is read and validated.
 
 import { Suspense } from "react";
 
@@ -13,13 +13,21 @@ function safeCallbackURL(value: string | undefined): string {
   return value;
 }
 
-export default async function SignInPage({
+// Read the callback destination and render the form with it.
+async function SignInFormWithCallback({
   searchParams,
 }: {
   searchParams: Promise<{ callbackURL?: string }>;
 }) {
   const { callbackURL } = await searchParams;
+  return <SignInForm callbackURL={safeCallbackURL(callbackURL)} />;
+}
 
+export default function SignInPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ callbackURL?: string }>;
+}) {
   return (
     <main className="mx-auto flex min-h-full w-full max-w-sm flex-col justify-center gap-4 px-6 py-16">
       <h1 className="text-2xl font-semibold">Sign in</h1>
@@ -27,7 +35,7 @@ export default async function SignInPage({
         Sign in to plan dinners with your groups.
       </p>
       <Suspense fallback={<p className="opacity-60">Loading…</p>}>
-        <SignInForm callbackURL={safeCallbackURL(callbackURL)} />
+        <SignInFormWithCallback searchParams={searchParams} />
       </Suspense>
     </main>
   );

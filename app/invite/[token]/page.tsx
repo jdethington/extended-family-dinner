@@ -9,7 +9,12 @@ import { auth } from "@/lib/auth";
 import { redeemInviteLink } from "@/lib/invites";
 
 // Redeem the token and report the result.
-async function InviteResult({ token }: { token: string }) {
+async function InviteResult({
+  params,
+}: {
+  params: Promise<{ token: string }>;
+}) {
+  const { token } = await params;
   const session = await auth.api.getSession({
     headers: await headers(),
   });
@@ -49,18 +54,16 @@ async function InviteResult({ token }: { token: string }) {
   );
 }
 
-export default async function InvitePage({
+export default function InvitePage({
   params,
 }: {
   params: Promise<{ token: string }>;
 }) {
-  const { token } = await params;
-
   return (
     <main className="mx-auto flex min-h-full w-full max-w-sm flex-col justify-center gap-4 px-6 py-16">
       <h1 className="text-2xl font-semibold">Invitation</h1>
       <Suspense fallback={<p className="opacity-60">Loading…</p>}>
-        <InviteResult token={token} />
+        <InviteResult params={params} />
       </Suspense>
     </main>
   );
