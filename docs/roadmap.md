@@ -48,7 +48,7 @@ between milestones.
 | --- | ------------------------ | ------------------------------------------ | -------------------------- |
 | 1   | Foundation               | App scaffold, hosting, database, PWA shell | ✅ Complete (Dec 28, 2026) |
 | 2   | Data model               | Schema, migrations, query layer            | ✅ Complete (Dec 30, 2026) |
-| 3   | Authentication & invites | Google + magic-link sign-in, invite links  | In progress                |
+| 3   | Authentication & invites | Google + magic-link sign-in, invite links  | ✅ Complete (Dec 31, 2026) |
 | 4   | Groups & events          | Core planning features, install prompt     | Planned                    |
 | 5   | Rollover & history       | Recurring events, cloning, past events     | Planned                    |
 | 6   | Administration           | Members, co-organizers, edit history       | Planned                    |
@@ -79,7 +79,7 @@ covers every decision in the decision log without requiring a redesign.
 Completed Dec 30, 2026: sixteen-table schema, initial migration applied to
 Neon and verified, design rules documented in docs/data-model.md.
 
-### 3. Authentication and invites
+### 3. Authentication and invites ✅
 
 Google sign-in and email magic links, with account linking so the same
 verified email address resolves to one account regardless of sign-in method.
@@ -88,6 +88,11 @@ the whole group) and events (join one gathering), regenerable if leaked.
 
 Exit criteria: a new user can sign in and join a group from an invite link
 with no administrator action.
+
+Completed Dec 31, 2026: Google and email magic-link sign-in via Better Auth
+with account linking by verified email, invite-link creation and redemption
+for groups and events, verified locally end to end including signed-out
+invite redemption.
 
 ### 4. Groups and events
 
