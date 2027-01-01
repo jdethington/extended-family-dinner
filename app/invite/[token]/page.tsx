@@ -60,11 +60,11 @@ export default function InvitePage({
   params: Promise<{ token: string }>;
 }) {
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-sm flex-col justify-center gap-4 px-6 py-16">
+    <div className="mx-auto flex w-full max-w-sm flex-col gap-4">
       <h1 className="text-2xl font-semibold">Invitation</h1>
       <Suspense fallback={<p className="opacity-60">Loading…</p>}>
         <InviteResult params={params} />
       </Suspense>
-    </main>
+    </div>
   );
 }
