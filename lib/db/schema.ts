@@ -26,6 +26,7 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
+  timezone: text("timezone").notNull().default("America/Phoenix"), // Preferred timezone for display and new-event defaults.
   createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
 });
@@ -189,8 +190,9 @@ export const events = pgTable(
     timezone: text("timezone").notNull().default("America/Phoenix"),
     status: eventStatus("status").notNull().default("scheduled"),
     editingPolicy: editingPolicy("editing_policy"),
-    guestRsvpAllowed: boolean("guest_rsvp_allowed").notNull().default(false),
+    guestRsvpAllowed: boolean("guest_rsvp_allowed").notNull().default(true),
     sourceEventId: uuid("source_event_id"),
+    deleteAfter: timestamp("delete_after", { withTimezone: true }), // When a cancelled event should be hard-deleted; null = keep.
     createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
   },
@@ -199,6 +201,12 @@ export const events = pgTable(
     index("events_starts_idx").on(event.startsAt),
   ],
 );
+
+// Participant role: organizers run the event; participants attend.
+export const participantRole = pgEnum("participant_role", [
+  "organizer",
+  "participant",
+]);
 
 // Event participants: access grant for one gathering, created by
 // redeeming an event invite. Separate from RSVP: access and
@@ -215,6 +223,7 @@ export const eventParticipants = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    role: participantRole("role").notNull().default("participant"),
     joinedAt: timestamp("joined_at", { mode: "date" }).notNull().defaultNow(),
   },
   (participant) => [
@@ -223,6 +232,36 @@ export const eventParticipants = pgTable(
       participant.userId,
     ),
     index("event_participants_user_id_idx").on(participant.userId),
+  ],
+);
+
+// Edit grants: temporary edit access to one event, given by an
+// organizer to a member/participant. Expired grants are ignored
+// and cleaned up by the daily job.
+
+// Edit grants table: one active grant per user per event.
+export const editGrants = pgTable(
+  "edit_grants",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    grantedBy: uuid("granted_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: timestamp("expires_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  },
+  (grant) => [
+    uniqueIndex("edit_grants_event_user_unique").on(
+      grant.eventId,
+      grant.userId,
+    ),
+    index("edit_grants_user_id_idx").on(grant.userId),
   ],
 );
 
