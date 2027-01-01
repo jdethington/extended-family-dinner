@@ -1,7 +1,7 @@
 // Read queries for pages. Every query is scoped by the signed-in
 // user; membership/participation rows are the access boundary.
 
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNull } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import {
@@ -9,6 +9,7 @@ import {
   events,
   groups,
   memberships,
+  users,
 } from "@/lib/db/schema";
 
 // Groups the user belongs to, with their role.
@@ -39,5 +40,57 @@ export async function listUserOneOffEvents(userId: string) {
     .from(eventParticipants)
     .innerJoin(events, eq(events.id, eventParticipants.eventId))
     .where(and(eq(eventParticipants.userId, userId), isNull(events.groupId)))
+    .orderBy(asc(events.startsAt));
+}
+
+// One group, only if the user is a member; null otherwise.
+// Callers turn null into a 404.
+export async function getGroupForUser(groupId: string, userId: string) {
+  const [row] = await db
+    .select({
+      id: groups.id,
+      name: groups.name,
+      description: groups.description,
+      editingPolicy: groups.editingPolicy,
+      timezone: groups.timezone,
+      role: memberships.role,
+    })
+    .from(memberships)
+    .innerJoin(groups, eq(groups.id, memberships.groupId))
+    .where(
+      and(eq(memberships.groupId, groupId), eq(memberships.userId, userId)),
+    )
+    .limit(1);
+  return row ?? null;
+}
+
+// Members of a group, organizers first.
+export async function listGroupMembers(groupId: string) {
+  return db
+    .select({
+      id: users.id,
+      name: users.name,
+      role: memberships.role,
+      joinedAt: memberships.joinedAt,
+    })
+    .from(memberships)
+    .innerJoin(users, eq(users.id, memberships.userId))
+    .where(eq(memberships.groupId, groupId))
+    .orderBy(desc(memberships.role), asc(users.name));
+}
+
+// Events in a group, soonest first.
+export async function listGroupEvents(groupId: string) {
+  return db
+    .select({
+      id: events.id,
+      title: events.title,
+      theme: events.theme,
+      startsAt: events.startsAt,
+      timezone: events.timezone,
+      status: events.status,
+    })
+    .from(events)
+    .where(eq(events.groupId, groupId))
     .orderBy(asc(events.startsAt));
 }
