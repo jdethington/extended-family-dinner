@@ -54,3 +54,26 @@ export const COMMON_TIMEZONES = [
   "America/Anchorage",
   "Pacific/Honolulu",
 ];
+
+// Date ("2027-01-17") and time ("18:00") strings for an instant
+// in a timezone, for prefilling form inputs.
+export function zonedDateTimeParts(
+  date: Date,
+  timeZone: string,
+): { date: string; time: string } {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const get = (type: string) =>
+    parts.find((part) => part.type === type)?.value ?? "";
+  return {
+    date: `${get("year")}-${get("month")}-${get("day")}`,
+    time: `${get("hour")}:${get("minute")}`,
+  };
+}

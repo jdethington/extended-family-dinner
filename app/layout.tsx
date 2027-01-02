@@ -3,9 +3,12 @@ import { Geist, Geist_Mono } from "next/font/google";
 
 import "./globals.css";
 
+import { Suspense } from "react";
+
+import ServiceWorkerRegister from "@/app/service-worker-register";
+import DeletedToast from "@/components/deleted-toast";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
-import ServiceWorkerRegister from "./service-worker-register";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -51,6 +54,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <SiteFooter />
+        <Suspense>
+          <DeletedToast />
+        </Suspense>
         <ServiceWorkerRegister />
       </body>
     </html>

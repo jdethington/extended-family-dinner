@@ -4,13 +4,15 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 
-
-
-import { createEvent, type CreateEventResult } from "@/app/events/actions";
+import {
+  createEvent,
+  updateEvent,
+  type EventActionResult,
+} from "@/app/events/actions";
+import Toast from "@/components/toast";
 import { COMMON_TIMEZONES } from "@/lib/time";
-
 
 const inputClass =
   "rounded-lg border border-[#9a3412]/40 px-4 py-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#431407]";
@@ -37,26 +39,78 @@ function durationLabel(startTime: string, endTime: string): string {
   return nextDay ? `Ends the next day · ${length} long` : `Lasts ${length}`;
 }
 
+export type EventFormInitial = {
+  eventId: string;
+  title: string;
+  theme: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  timezone: string;
+  hostName: string;
+  location: string;
+  notes: string;
+  editingPolicy: "inherit" | "open" | "organizer_only";
+  guestRsvpAllowed: boolean;
+};
+
 export default function EventForm({
   groupId,
   defaultTimezone,
+  initial,
 }: {
   groupId: string | null;
   defaultTimezone: string;
+  initial?: EventFormInitial;
 }) {
   const [result, formAction, pending] = useActionState<
-    CreateEventResult | null,
+    EventActionResult | null,
     FormData
-  >(createEvent.bind(null, groupId), null);
+  >(
+    initial
+      ? updateEvent.bind(null, initial.eventId)
+      : createEvent.bind(null, groupId),
+    null,
+  );
   const [copied, setCopied] = useState(false);
-  const [startTime, setStartTime] = useState("");
-  const [endTime, setEndTime] = useState("");
+  const [startTime, setStartTime] = useState(initial?.startTime ?? "");
+  const [endTime, setEndTime] = useState(initial?.endTime ?? "");
+  const [showSaved, setShowSaved] = useState(false);
+  const [seenResult, setSeenResult] = useState<EventActionResult | null>(null);
+  // Every quarter hour of the day as "HH:MM" values with
+  // 12-hour labels for the time dropdowns.
+  const TIME_OPTIONS = Array.from({ length: 96 }, (_, index) => {
+    const hours24 = Math.floor(index / 4);
+    const minutes = (index % 4) * 15;
+    const value = `${String(hours24).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+    const suffix = hours24 < 12 ? "AM" : "PM";
+    const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+    const label = `${hours12}:${String(minutes).padStart(2, "0")} ${suffix}`;
+    return { value, label };
+  });
+
+  // Show the saved message when a new successful result arrives.
+  if (result !== seenResult) {
+    setSeenResult(result);
+    if (result?.ok && initial) {
+      setShowSaved(true);
+    }
+  }
+
+  // Hide the saved message after three seconds.
+  useEffect(() => {
+    if (!showSaved) {
+      return;
+    }
+    const timer = setTimeout(() => setShowSaved(false), 3000);
+    return () => clearTimeout(timer);
+  }, [showSaved]);
 
   const timezones = COMMON_TIMEZONES.includes(defaultTimezone)
     ? COMMON_TIMEZONES
     : [defaultTimezone, ...COMMON_TIMEZONES];
 
-  if (result?.ok) {
+  if (result?.ok && result.inviteToken) {
     const inviteUrl = `${window.location.origin}/invite/${result.inviteToken}`;
     return (
       <div className="flex flex-col gap-4">
@@ -108,6 +162,7 @@ export default function EventForm({
           maxLength={120}
           placeholder="January family dinner"
           className={inputClass}
+          defaultValue={initial?.title}
         />
       </div>
       <div className="flex flex-col gap-1">
@@ -120,6 +175,7 @@ export default function EventForm({
           maxLength={120}
           placeholder="Soup and bread night"
           className={inputClass}
+          defaultValue={initial?.theme}
         />
       </div>
       <div className="flex flex-col gap-1">
@@ -132,6 +188,7 @@ export default function EventForm({
           type="date"
           required
           className={inputClass}
+          defaultValue={initial?.date}
         />
       </div>
       <div className="flex gap-3">
@@ -139,28 +196,42 @@ export default function EventForm({
           <label htmlFor="startTime" className={labelClass}>
             Start time
           </label>
-          <input
+          <select
             id="startTime"
             name="startTime"
-            type="time"
             required
-            className={inputClass}
             value={startTime}
             onChange={(event) => setStartTime(event.target.value)}
-          />
+            className={inputClass}
+          >
+            <option value="" disabled>
+              Select time
+            </option>
+            {TIME_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>{" "}
         </div>
         <div className="flex flex-1 flex-col gap-1">
           <label htmlFor="endTime" className={labelClass}>
             End time (optional)
           </label>
-          <input
+          <select
             id="endTime"
             name="endTime"
-            type="time"
             value={endTime}
             onChange={(event) => setEndTime(event.target.value)}
             className={inputClass}
-          />
+          >
+            <option value="">No end time</option>
+            {TIME_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>{" "}
         </div>
       </div>
       {startTime && endTime && (
@@ -175,7 +246,7 @@ export default function EventForm({
         <select
           id="timezone"
           name="timezone"
-          defaultValue={defaultTimezone}
+          defaultValue={initial?.timezone ?? defaultTimezone}
           className={inputClass}
         >
           {timezones.map((zone) => (
@@ -195,6 +266,7 @@ export default function EventForm({
           maxLength={120}
           placeholder="Jacob and Sandi"
           className={inputClass}
+          defaultValue={initial?.hostName}
         />
       </div>
       <div className="flex flex-col gap-1">
@@ -207,6 +279,7 @@ export default function EventForm({
           maxLength={200}
           placeholder="123 Main St, Gilbert"
           className={inputClass}
+          defaultValue={initial?.location}
         />
       </div>
       <div className="flex flex-col gap-1">
@@ -219,6 +292,7 @@ export default function EventForm({
           rows={3}
           maxLength={1000}
           className={inputClass}
+          defaultValue={initial?.notes}
         />
       </div>
       <fieldset className="flex flex-col gap-2">
@@ -229,7 +303,7 @@ export default function EventForm({
               type="radio"
               name="editingPolicy"
               value="inherit"
-              defaultChecked
+              defaultChecked={!initial || initial.editingPolicy === "inherit"}
             />
             Use the group setting
           </label>
@@ -239,7 +313,7 @@ export default function EventForm({
             type="radio"
             name="editingPolicy"
             value="open"
-            defaultChecked={!groupId ? false : undefined}
+            defaultChecked={initial?.editingPolicy === "open"}
           />
           Any member/participant
         </label>
@@ -248,13 +322,19 @@ export default function EventForm({
             type="radio"
             name="editingPolicy"
             value="organizer_only"
-            defaultChecked={!groupId}
+            defaultChecked={
+              initial ? initial.editingPolicy === "organizer_only" : !groupId
+            }
           />
           Organizers only
         </label>
       </fieldset>
       <label className="flex items-center gap-2">
-        <input type="checkbox" name="guestRsvpAllowed" defaultChecked />
+        <input
+          type="checkbox"
+          name="guestRsvpAllowed"
+          defaultChecked={initial?.guestRsvpAllowed ?? true}
+        />
         Allow guest RSVP without an account
       </label>
       {result && !result.ok && (
@@ -262,12 +342,13 @@ export default function EventForm({
           {result.error}
         </p>
       )}
+      {showSaved && <Toast message="Changes saved." />}{" "}
       <button
         type="submit"
         disabled={pending}
         className="cursor-pointer rounded-lg bg-[#9a3412] px-4 py-3 font-medium text-[#fff7ed] transition hover:bg-[#7c2d12] active:scale-[0.98] disabled:cursor-wait disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#431407]"
       >
-        {pending ? "Creating…" : "Create event"}
+        {pending ? "Saving…" : initial ? "Save changes" : "Create event"}
       </button>
     </form>
   );

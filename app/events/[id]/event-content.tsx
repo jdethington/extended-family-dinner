@@ -6,6 +6,7 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { uncancelEvent } from "@/app/events/actions";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
@@ -57,10 +58,22 @@ export default async function EventContent({
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold">{event.title}</h1>
         {event.status === "cancelled" && (
-          <p className="font-semibold text-red-700">
-            This event has been cancelled.
-          </p>
-        )}
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="font-semibold text-red-700">
+              This event has been cancelled.
+            </p>
+            {access.isOrganizer && (
+              <form action={uncancelEvent.bind(null, event.id)}>
+                <button
+                  type="submit"
+                  className="cursor-pointer rounded-lg border border-[#9a3412] px-3 py-1 text-sm font-medium text-[#9a3412] transition hover:bg-[#ffedd5] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#431407]"
+                >
+                  Restore event
+                </button>
+              </form>
+            )}
+          </div>
+        )}{" "}
         {event.theme && <p>{event.theme}</p>}
         <p>
           {formatInTimezone(event.startsAt, event.timezone)}
