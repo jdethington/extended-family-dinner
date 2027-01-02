@@ -10,7 +10,13 @@ import { redirect } from "next/navigation";
 
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { eventParticipants, events, memberships, rsvps } from "@/lib/db/schema";
+import {
+  bringItems,
+  eventParticipants,
+  events,
+  memberships,
+  rsvps,
+} from "@/lib/db/schema";
 import { createInviteLink } from "@/lib/invites";
 import { getEventAccess } from "@/lib/permissions";
 import { zonedTimeToUtc } from "@/lib/time";
@@ -132,6 +138,19 @@ export async function saveRsvp(
       targetWhere: sql`${rsvps.userId} is not null`,
       set: { status, headcount, note: note || null, updatedAt: new Date() },
     });
+
+  // Changing from "yes" releases any items this user claimed.
+  if (status !== "yes") {
+    await db
+      .update(bringItems)
+      .set({ claimedByUserId: null, updatedAt: new Date() })
+      .where(
+        and(
+          eq(bringItems.eventId, eventId),
+          eq(bringItems.claimedByUserId, session.user.id),
+        ),
+      );
+  }
 
   revalidatePath(`/events/${eventId}`);
   return { ok: true };

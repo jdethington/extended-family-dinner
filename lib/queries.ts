@@ -5,6 +5,7 @@ import { and, asc, desc, eq, isNull } from "drizzle-orm";
 
 import { db } from "@/lib/db";
 import {
+  bringItems,
   eventParticipants,
   events,
   groups,
@@ -126,4 +127,23 @@ export async function getUserRsvp(eventId: string, userId: string) {
     .where(and(eq(rsvps.eventId, eventId), eq(rsvps.userId, userId)))
     .limit(1);
   return row ?? null;
+}
+
+// Bring items for an event with claimant names, in list order.
+export async function listBringItems(eventId: string) {
+  return db
+    .select({
+      id: bringItems.id,
+      label: bringItems.label,
+      quantity: bringItems.quantity,
+      suggested: bringItems.suggested,
+      claimedByUserId: bringItems.claimedByUserId,
+      claimedByName: users.name,
+      claimedByGuestName: bringItems.claimedByGuestName,
+      createdByUserId: bringItems.createdByUserId,
+    })
+    .from(bringItems)
+    .leftJoin(users, eq(users.id, bringItems.claimedByUserId))
+    .where(eq(bringItems.eventId, eventId))
+    .orderBy(asc(bringItems.sortOrder), asc(bringItems.createdAt));
 }

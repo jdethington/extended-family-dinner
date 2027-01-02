@@ -6,14 +6,15 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import BringList from "@/app/events/[id]/bring-list";
+import RsvpForm from "@/app/events/[id]/rsvp-form";
 import { uncancelEvent } from "@/app/events/actions";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { getEventAccess } from "@/lib/permissions";
-import { getUserRsvp, listEventRsvps } from "@/lib/queries";
+import { getUserRsvp, listBringItems, listEventRsvps } from "@/lib/queries";
 import { formatInTimezone } from "@/lib/time";
-import RsvpForm from "./rsvp-form";
 
 export default async function EventContent({
   params,
@@ -41,9 +42,10 @@ export default async function EventContent({
     .limit(1);
   const viewerTimezone = viewer?.timezone ?? event.timezone;
 
-  const [eventRsvps, myRsvp] = await Promise.all([
+  const [eventRsvps, myRsvp, bringItems] = await Promise.all([
     listEventRsvps(id),
     getUserRsvp(id, session.user.id),
+    listBringItems(id),
   ]);
 
   const yesTotal = eventRsvps
@@ -139,6 +141,16 @@ export default async function EventContent({
             ))}
           </ul>
         )}
+      </section>
+      <section className="flex flex-col gap-3">
+        <h2 className="text-xl font-semibold">Bring list</h2>
+        <BringList
+          eventId={event.id}
+          items={bringItems}
+          viewerId={session.user.id}
+          isOrganizer={access.isOrganizer}
+          viewerRsvpStatus={myRsvp?.status ?? null}
+        />
       </section>
     </div>
   );
