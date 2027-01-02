@@ -117,3 +117,28 @@ export async function redeemInviteLink(
     eventTitle: event.title,
   };
 }
+
+// Look up an invite link's target without redeeming it, so the
+// landing page can offer guest RSVP where allowed.
+export async function getInviteTarget(token: string) {
+  const [link] = await db
+    .select()
+    .from(inviteLinks)
+    .where(eq(inviteLinks.tokenHash, hashToken(token)))
+    .limit(1);
+  if (!link || (link.expiresAt && link.expiresAt < new Date())) {
+    return null;
+  }
+  if (link.groupId) {
+    return { kind: "group" as const, groupId: link.groupId };
+  }
+  const [event] = await db
+    .select()
+    .from(events)
+    .where(eq(events.id, link.eventId as string))
+    .limit(1);
+  if (!event) {
+    return null;
+  }
+  return { kind: "event" as const, event };
+}

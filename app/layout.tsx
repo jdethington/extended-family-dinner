@@ -3,7 +3,13 @@ import { Geist, Geist_Mono } from "next/font/google";
 
 import "./globals.css";
 
-import ServiceWorkerRegister from "./service-worker-register";
+import { Suspense } from "react";
+
+import ServiceWorkerRegister from "@/app/service-worker-register";
+import DeletedToast from "@/components/deleted-toast";
+import InstallCapture from "@/components/install-capture";
+import SiteFooter from "@/components/site-footer";
+import SiteHeader from "@/components/site-header";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -43,9 +49,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
-        {children}
+      <body className="flex min-h-full flex-col">
+        <SiteHeader />
+        <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
+          {children}
+        </main>
+        <SiteFooter />
+        <Suspense>
+          <DeletedToast />
+        </Suspense>
         <ServiceWorkerRegister />
+        <InstallCapture />
       </body>
     </html>
   );

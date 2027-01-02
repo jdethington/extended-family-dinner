@@ -5,8 +5,11 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import GuestEventContent from "@/app/events/[id]/guest-event-content";
+import InstallPrompt from "@/components/install-prompt";
 import { auth } from "@/lib/auth";
-import { redeemInviteLink } from "@/lib/invites";
+import { getGuestRsvp } from "@/lib/guest";
+import { getInviteTarget, redeemInviteLink } from "@/lib/invites";
 
 // Redeem the token and report the result.
 async function InviteResult({
@@ -20,11 +23,23 @@ async function InviteResult({
   });
 
   if (!session) {
+    const target = await getInviteTarget(token);
+    if (target?.kind === "event" && target.event.guestRsvpAllowed) {
+      const currentRsvp = await getGuestRsvp(target.event.id);
+      return (
+        <GuestEventContent
+          event={target.event}
+          inviteToken={token}
+          currentRsvp={currentRsvp}
+        />
+      );
+    }
     return (
       <>
         <p>Sign in to accept this invitation.</p>
         <Link
           href={`/sign-in?callbackURL=/invite/${token}`}
+
           className="rounded-lg bg-[#9a3412] px-4 py-3 text-center font-medium text-[#fff7ed] transition hover:bg-[#7c2d12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#431407]"
         >
           Sign in
@@ -50,6 +65,7 @@ async function InviteResult({
       {result.kind === "group"
         ? `You joined ${result.groupName}.`
         : `You joined ${result.eventTitle}.`}
+      <InstallPrompt />
     </p>
   );
 }
@@ -60,11 +76,11 @@ export default function InvitePage({
   params: Promise<{ token: string }>;
 }) {
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-sm flex-col justify-center gap-4 px-6 py-16">
+    <div className="mx-auto flex w-full flex-col gap-4">
       <h1 className="text-2xl font-semibold">Invitation</h1>
       <Suspense fallback={<p className="opacity-60">Loading…</p>}>
         <InviteResult params={params} />
       </Suspense>
-    </main>
+    </div>
   );
 }

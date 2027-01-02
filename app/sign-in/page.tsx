@@ -29,7 +29,7 @@ export default function SignInPage({
   searchParams: Promise<{ callbackURL?: string }>;
 }) {
   return (
-    <main className="mx-auto flex min-h-full w-full max-w-sm flex-col justify-center gap-4 px-6 py-16">
+    <div className="mx-auto flex w-full max-w-sm flex-col gap-4">
       <h1 className="text-2xl font-semibold">Sign in</h1>
       <p className="text-sm opacity-80">
         Sign in to plan dinners with your groups.
@@ -37,6 +37,6 @@ export default function SignInPage({
       <Suspense fallback={<p className="opacity-60">Loading…</p>}>
         <SignInFormWithCallback searchParams={searchParams} />
       </Suspense>
-    </main>
+    </div>
   );
 }
