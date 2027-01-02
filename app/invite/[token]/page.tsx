@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import GuestEventContent from "@/app/events/[id]/guest-event-content";
+import InstallPrompt from "@/components/install-prompt";
 import { auth } from "@/lib/auth";
 import { getGuestRsvp } from "@/lib/guest";
 import { getInviteTarget, redeemInviteLink } from "@/lib/invites";
@@ -64,6 +65,7 @@ async function InviteResult({
       {result.kind === "group"
         ? `You joined ${result.groupName}.`
         : `You joined ${result.eventTitle}.`}
+      <InstallPrompt />
     </p>
   );
 }

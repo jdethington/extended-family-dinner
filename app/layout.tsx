@@ -7,6 +7,7 @@ import { Suspense } from "react";
 
 import ServiceWorkerRegister from "@/app/service-worker-register";
 import DeletedToast from "@/components/deleted-toast";
+import InstallCapture from "@/components/install-capture";
 import SiteFooter from "@/components/site-footer";
 import SiteHeader from "@/components/site-header";
 
@@ -58,6 +59,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <DeletedToast />
         </Suspense>
         <ServiceWorkerRegister />
+        <InstallCapture />
       </body>
     </html>
   );

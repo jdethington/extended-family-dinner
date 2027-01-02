@@ -4,6 +4,7 @@
 import { headers } from "next/headers";
 import Link from "next/link";
 
+import InstallPrompt from "@/components/install-prompt";
 import { auth } from "@/lib/auth";
 import { listUserGroups, listUserOneOffEvents } from "@/lib/queries";
 
@@ -40,6 +41,7 @@ export default async function Dashboard() {
 
   return (
     <div className="flex flex-col gap-8">
+      <InstallPrompt />
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between">
           <h1 className="text-xl font-semibold">Your groups</h1>
