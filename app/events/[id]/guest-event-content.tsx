@@ -3,6 +3,7 @@
 
 import { listBringItems, listEventRsvps } from "@/lib/queries";
 import { formatInTimezone } from "@/lib/time";
+import GuestBringList from "./guest-bring-list";
 import GuestRsvpForm from "./guest-rsvp-form";
 
 export default async function GuestEventContent({
@@ -29,6 +30,7 @@ export default async function GuestEventContent({
     status: string;
     headcount: number;
     note: string | null;
+    guestTokenHash: string | null;
   } | null;
 }) {
   const [eventRsvps, bringItems] = await Promise.all([
@@ -60,7 +62,6 @@ export default async function GuestEventContent({
         {event.notes && <p>{event.notes}</p>}
         <p className="text-sm opacity-80">{yesTotal} coming so far</p>
       </div>
-
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold">Your RSVP</h2>
         <GuestRsvpForm
@@ -69,29 +70,23 @@ export default async function GuestEventContent({
           current={currentRsvp}
         />
       </section>
-
       <section className="flex flex-col gap-3">
         <h2 className="text-xl font-semibold">Bring list</h2>
-        {bringItems.length === 0 ? (
-          <p className="opacity-80">Nothing on the list yet.</p>
-        ) : (
-          <ul className="flex flex-col gap-1">
-            {bringItems.map((item) => {
-              const claimant =
-                item.claimedByName ?? item.claimedByGuestName ?? null;
-              return (
-                <li key={item.id}>
-                  <span className="font-medium">{item.label}</span>
-                  {item.quantity && (
-                    <span className="opacity-80"> ({item.quantity})</span>
-                  )}{" "}
-                  — {claimant ? `${claimant} is bringing this` : "still needed"}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+        <GuestBringList
+          eventId={event.id}
+          guestToken={inviteToken}
+          rsvpStatus={currentRsvp?.status ?? null}
+          items={bringItems.map((item) => ({
+            id: item.id,
+            label: item.label,
+            quantity: item.quantity,
+            claimant: item.claimedByName ?? item.claimedByGuestName ?? null,
+            mine:
+              !!currentRsvp?.guestTokenHash &&
+              item.claimedByGuestTokenHash === currentRsvp.guestTokenHash,
+          }))}
+        />
+      </section>{" "}
     </div>
   );
 }

@@ -141,6 +141,7 @@ export async function listBringItems(eventId: string) {
       claimedByName: users.name,
       claimedByGuestName: bringItems.claimedByGuestName,
       createdByUserId: bringItems.createdByUserId,
+      claimedByGuestTokenHash: bringItems.claimedByGuestTokenHash,
     })
     .from(bringItems)
     .leftJoin(users, eq(users.id, bringItems.claimedByUserId))

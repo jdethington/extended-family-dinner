@@ -150,3 +150,107 @@ export async function saveGuestRsvp(
 
   return isNewIdentity ? { ok: true, manageToken: token } : { ok: true };
 }
+
+// Resolve the guest identity for bring actions: cookie first,
+// then a manage token passed from the manage page.
+async function resolveGuest(eventId: string, token: string | null) {
+  if (!isUuid(eventId)) {
+    return null;
+  }
+  const store = await cookies();
+  const raw = store.get(guestCookieName(eventId))?.value ?? token;
+  if (!raw) {
+    return null;
+  }
+  const [rsvp] = await db
+    .select()
+    .from(rsvps)
+    .where(
+      and(
+        eq(rsvps.eventId, eventId),
+        eq(rsvps.guestTokenHash, hashGuestToken(raw)),
+      ),
+    )
+    .limit(1);
+  return rsvp ?? null;
+}
+
+// Claim an unclaimed item. Requires a "yes" guest RSVP.
+export async function claimGuestBringItem(
+  eventId: string,
+  token: string | null,
+  itemId: string,
+): Promise<void> {
+  const guest = await resolveGuest(eventId, token);
+  if (!guest || guest.status !== "yes" || !isUuid(itemId)) {
+    return;
+  }
+  await db
+    .update(bringItems)
+    .set({
+      claimedByGuestName: guest.guestName,
+      claimedByGuestTokenHash: guest.guestTokenHash,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(bringItems.id, itemId),
+        eq(bringItems.eventId, eventId),
+        sql`${bringItems.claimedByUserId} is null`,
+        sql`${bringItems.claimedByGuestTokenHash} is null`,
+      ),
+    );
+  revalidatePath(`/events/${eventId}`);
+}
+
+// Release the guest's own claim.
+export async function unclaimGuestBringItem(
+  eventId: string,
+  token: string | null,
+  itemId: string,
+): Promise<void> {
+  const guest = await resolveGuest(eventId, token);
+  if (!guest || !isUuid(itemId)) {
+    return;
+  }
+  await db
+    .update(bringItems)
+    .set({
+      claimedByGuestName: null,
+      claimedByGuestTokenHash: null,
+      updatedAt: new Date(),
+    })
+    .where(
+      and(
+        eq(bringItems.id, itemId),
+        eq(bringItems.eventId, eventId),
+        eq(bringItems.claimedByGuestTokenHash, guest.guestTokenHash as string),
+      ),
+    );
+  revalidatePath(`/events/${eventId}`);
+}
+
+// Add an item as a guest. Creator is null; organizers manage it.
+export async function addGuestBringItem(
+  eventId: string,
+  token: string | null,
+  _previous: GuestRsvpResult | null,
+  formData: FormData,
+): Promise<GuestRsvpResult> {
+  const guest = await resolveGuest(eventId, token);
+  if (!guest) {
+    return { ok: false, error: "RSVP first, then add items." };
+  }
+  const label = String(formData.get("label") ?? "").trim();
+  const quantity = String(formData.get("quantity") ?? "").trim();
+  if (!label) {
+    return { ok: false, error: "Item name is required." };
+  }
+  await db.insert(bringItems).values({
+    eventId,
+    label: label.slice(0, 120),
+    quantity: quantity ? quantity.slice(0, 60) : null,
+  });
+  revalidatePath(`/events/${eventId}`);
+  return { ok: true };
+}
