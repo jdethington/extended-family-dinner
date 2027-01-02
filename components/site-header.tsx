@@ -5,8 +5,8 @@ import { headers } from "next/headers";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import SignOutButton from "@/components/sign-out-button";
 import { auth } from "@/lib/auth";
-import SignOutButton from "./sign-out-button";
 
 // Account area: sigh-in link, or name + sign-out.
 async function AccountArea() {
