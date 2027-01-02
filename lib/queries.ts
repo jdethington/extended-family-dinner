@@ -9,8 +9,10 @@ import {
   events,
   groups,
   memberships,
+  rsvps,
   users,
 } from "@/lib/db/schema";
+import { isUuid } from "@/lib/permissions";
 
 // Groups the user belongs to, with their role.
 export async function listUserGroups(userId: string) {
@@ -46,6 +48,9 @@ export async function listUserOneOffEvents(userId: string) {
 // One group, only if the user is a member; null otherwise.
 // Callers turn null into a 404.
 export async function getGroupForUser(groupId: string, userId: string) {
+  if (!isUuid(groupId)) {
+    return null;
+  }
   const [row] = await db
     .select({
       id: groups.id,
@@ -93,4 +98,32 @@ export async function listGroupEvents(groupId: string) {
     .from(events)
     .where(eq(events.groupId, groupId))
     .orderBy(asc(events.startsAt));
+}
+
+// RSVPs for an event with responder names, yes first.
+export async function listEventRsvps(eventId: string) {
+  return db
+    .select({
+      id: rsvps.id,
+      status: rsvps.status,
+      headcount: rsvps.headcount,
+      note: rsvps.note,
+      userId: rsvps.userId,
+      userName: users.name,
+      guestName: rsvps.guestName,
+    })
+    .from(rsvps)
+    .leftJoin(users, eq(users.id, rsvps.userId))
+    .where(eq(rsvps.eventId, eventId))
+    .orderBy(asc(rsvps.status), asc(users.name));
+}
+
+// The viewer's own RSVP for an event, if any.
+export async function getUserRsvp(eventId: string, userId: string) {
+  const [row] = await db
+    .select()
+    .from(rsvps)
+    .where(and(eq(rsvps.eventId, eventId), eq(rsvps.userId, userId)))
+    .limit(1);
+  return row ?? null;
 }

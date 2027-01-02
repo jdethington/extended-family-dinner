@@ -3,13 +3,15 @@
 
 "use server";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
-import { eventParticipants, events, memberships } from "@/lib/db/schema";
+import { eventParticipants, events, memberships, rsvps } from "@/lib/db/schema";
 import { createInviteLink } from "@/lib/invites";
+import { getEventAccess } from "@/lib/permissions";
 import { zonedTimeToUtc } from "@/lib/time";
 
 // Result returned to the event form.
@@ -121,4 +123,52 @@ export async function createEvent(
   });
 
   return { ok: true, eventId: event.id, inviteToken };
+}
+
+// Save or update the signed-in user's RSVP for an event.
+export async function saveRsvp(
+  eventId: string,
+  _previous: { ok: boolean; error?: string } | null,
+  formData: FormData,
+): Promise<{ ok: boolean; error?: string }> {
+  const session = await auth.api.getSession({
+    headers: await headers(),
+  });
+  if (!session) {
+    return { ok: false, error: "Sign in to RSVP." };
+  }
+
+  const access = await getEventAccess(eventId, session.user.id);
+  if (!access) {
+    return { ok: false, error: "You do not have access to this event." };
+  }
+
+  const status = String(formData.get("status") ?? "");
+  const headcount = Number(formData.get("headcount") ?? 1);
+  const note = String(formData.get("note") ?? "").trim();
+
+  if (status !== "yes" && status !== "maybe" && status !== "no") {
+    return { ok: false, error: "Choose yes, maybe, or no." };
+  }
+  if (!Number.isInteger(headcount) || headcount < 1 || headcount > 50) {
+    return { ok: false, error: "Headcount must be between 1 and 50." };
+  }
+
+  await db
+    .insert(rsvps)
+    .values({
+      eventId,
+      userId: session.user.id,
+      status,
+      headcount,
+      note: note || null,
+    })
+    .onConflictDoUpdate({
+      target: [rsvps.eventId, rsvps.userId],
+      targetWhere: sql`${rsvps.userId} is not null`,
+      set: { status, headcount, note: note || null, updatedAt: new Date() },
+    });
+
+  revalidatePath(`/events/${eventId}`);
+  return { ok: true };
 }
