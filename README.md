@@ -11,8 +11,8 @@ invite-only.
 
 **Live site:** https://extended-family-dinner.vercel.app/
 
-**Status:** Milestone 1-3 complete (foundation, data model, authentication
-and invites). See the [roadmap](docs/roadmap.md) for milestones, product principles,
+**Status:** Milestones 1–4 complete (foundation, data model, authentication
+and invites, groups and events). See the [roadmap](docs/roadmap.md) for milestones, product principles,
 and the decision log, and the
 [issues](https://github.com/jdethington/extended-family-dinner/issues) for milestone tracking.
 
@@ -75,6 +75,7 @@ preview, not the dev server.
 
 ```text
 app/          Routes, layout, manifest, service worker registration
+components/   Shared UI: header, footer, event form, install prompt, toasts
 public/       Static assets: icons, offline page, service worker
 docs/         Roadmap and design documents
 lib/          Database schema and client, authentication, email, invite links

@@ -49,7 +49,7 @@ between milestones.
 | 1   | Foundation               | App scaffold, hosting, database, PWA shell | ✅ Complete (Dec 28, 2026) |
 | 2   | Data model               | Schema, migrations, query layer            | ✅ Complete (Dec 30, 2026) |
 | 3   | Authentication & invites | Google + magic-link sign-in, invite links  | ✅ Complete (Dec 31, 2026) |
-| 4   | Groups & events          | Core planning features, install prompt     | Planned                    |
+| 4   | Groups & events          | Core planning features, install prompt     | ✅ Complete (Jan 1, 2027)  |
 | 5   | Rollover & history       | Recurring events, cloning, past events     | Planned                    |
 | 6   | Administration           | Members, co-organizers, edit history       | Planned                    |
 | 7   | Reminders                | Calendar, email, push, nudges              | Planned                    |
@@ -94,7 +94,7 @@ with account linking by verified email, invite-link creation and redemption
 for groups and events, verified locally end to end including signed-out
 invite redemption.
 
-### 4. Groups and events
+### 4. Groups and events ✅
 
 Group and one-off event creation; event details (date/time, host, location,
 theme, notes) with last-changed-by attribution; creator-chosen editing
@@ -108,11 +108,18 @@ notifications). On Android and desktop Chromium the card offers a one-tap
 install using the browser's install event. On iPhone and iPad, where no
 install prompt exists, the card shows Share → Add to Home Screen
 instructions. The card never appears when the application is already running
-installed, dismissal is remembered, and a permanent install entry lives in
-settings. Milestone 7 reuses this flow for push notification opt-in, which
-requires installation on iPhone.
+installed, and dismissal is remembered. A permanent install entry in
+settings follows with the settings UI. Milestone 7 reuses this flow for
+push notification opt-in, which requires installation on iPhone.
 
 Exit criteria: a real group can run a real dinner end to end.
+
+Completed Jan 1, 2027: group and one-off event creation, editing with
+creator-chosen permissions and temporary editor grants in the schema,
+cancellation with deletion timing, RSVPs with headcount, guest RSVP through
+invite links with cookie and manage-link identity, bring list with claim
+rules tied to RSVP status, and the install prompt. Verified locally end to
+end, including signed-out guest flows in a private window.
 
 ### 5. Rollover and history
 
